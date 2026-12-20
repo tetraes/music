@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランキングクイズ</title>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:16px;text-align:center}
+img{width:140px;border-radius:12px}
+button{display:block;width:100%;margin:8px 0;padding:14px;font-size:16px;border-radius:10px;border:1px solid #ccc;background:#fff}
+.ok{background:#c8f0c8}.ng{background:#f5c6c6}
+</style>
+</head>
+<body>
+<h2>🎵 この曲を歌ってるのは？</h2>
+<p id="score">0 / 0</p>
+<img id="art"><h3 id="title"></h3>
+<div id="choices"></div>
+<button id="next" style="display:none">次の問題</button>
+<script>
+let songs=[],ok=0,n=0;
+const $=id=>document.getElementById(id);
+fetch("data/ranking.json").then(r=>r.json()).then(d=>{songs=d;ask()});
+function shuffle(a){return a.sort(()=>Math.random()-0.5)}
+function ask(){
+  $("next").style.display="none";
+  const q=songs[Math.floor(Math.random()*songs.length)];
+  const others=[...new Set(songs.map(s=>s.artist))].filter(a=>a!==q.artist);
+  const opts=shuffle([q.artist,...shuffle(others).slice(0,3)]);
+  $("art").src=q.img;$("title").textContent=q.title;
+  $("choices").innerHTML="";
+  opts.forEach(o=>{
+    const b=document.createElement("button");
+    b.textContent=o;
+    b.onclick=()=>{
+      n++;if(o===q.artist)ok++;
+      $("score").textContent=ok+" / "+n;
+      [...$("choices").children].forEach(c=>{
+        c.disabled=true;
+        if(c.textContent===q.artist)c.classList.add("ok");
+      });
+      if(o!==q.artist)b.classList.add("ng");
+      $("next").style.display="block";
+    };
+    $("choices").appendChild(b);
+  });
+}
+$("next").onclick=ask;
+</script>
+</body>
+</html>
