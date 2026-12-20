@@ -1,0 +1,19 @@
+name: daily
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python fetch_ranking.py
+      - run: |
+          git config user.name "bot"
+          git config user.email "bot@example.com"
+          git add data/ranking.json
+          git commit -m "update ranking" || exit 0
+          git push
