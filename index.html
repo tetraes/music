@@ -5,47 +5,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ランキングクイズ</title>
 <style>
-body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:16px;text-align:center}
-img{width:140px;border-radius:12px}
+body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:16px;text-align:center;background:#fafafa}
+img{width:140px;height:140px;border-radius:12px;object-fit:cover}
 button{display:block;width:100%;margin:8px 0;padding:14px;font-size:16px;border-radius:10px;border:1px solid #ccc;background:#fff}
 .ok{background:#c8f0c8}.ng{background:#f5c6c6}
+.top{display:flex;justify-content:space-between;font-size:14px;color:#555;margin-bottom:6px}
+.barwrap{background:#ddd;border-radius:4px;height:8px;margin-bottom:12px}
+#bar{height:8px;background:#4a90e2;border-radius:4px;width:100%}
+.big{font-size:44px;margin:12px 0}
+.combo{color:#e67e22;font-weight:bold;height:20px}
 </style>
 </head>
 <body>
-<h2>🎵 この曲を歌ってるのは？</h2>
-<p id="score">0 / 0</p>
-<img id="art"><h3 id="title"></h3>
-<div id="choices"></div>
-<button id="next" style="display:none">次の問題</button>
+<h2>🎵 ランキングクイズ</h2>
+
+<div id="loading">読み込み中...</div>
+
+<div id="start" style="display:none">
+  <p>今のApple Music日本ランキングから<br>10問出るで！</p>
+  <button onclick="startGame()">スタート</button>
+</div>
+
+<div id="quiz" style="display:none">
+  <div class="top"><span id="qno"></span><span id="score"></span></div>
+  <div class="barwrap"><div id="bar"></div></div>
+  <div class="combo" id="combo"></div>
+  <h3 id="label"></h3>
+  <img id="art">
+  <h3 id="title"></h3>
+  <div id="choices"></div>
+</div>
+
+<div id="result" style="display:none">
+  <div class="big" id="rtitle"></div>
+  <h2 id="rscore"></h2>
+  <p id="rdetail"></p>
+  <button onclick="shareX()">Xでシェア</button>
+  <button onclick="startGame()">もう一回</button>
+</div>
+
 <script>
-let songs=[],ok=0,n=0;
-const $=id=>document.getElementById(id);
-fetch("data/ranking.json").then(r=>r.json()).then(d=>{songs=d;ask()});
-function shuffle(a){return a.sort(()=>Math.random()-0.5)}
-function ask(){
-  $("next").style.display="none";
-  const q=songs[Math.floor(Math.random()*songs.length)];
-  const others=[...new Set(songs.map(s=>s.artist))].filter(a=>a!==q.artist);
-  const opts=shuffle([q.artist,...shuffle(others).slice(0,3)]);
-  $("art").src=q.img;$("title").textContent=q.title;
-  $("choices").innerHTML="";
-  opts.forEach(o=>{
-    const b=document.createElement("button");
-    b.textContent=o;
-    b.onclick=()=>{
-      n++;if(o===q.artist)ok++;
-      $("score").textContent=ok+" / "+n;
-      [...$("choices").children].forEach(c=>{
-        c.disabled=true;
-        if(c.textContent===q.artist)c.classList.add("ok");
-      });
-      if(o!==q.artist)b.classList.add("ng");
-      $("next").style.display="block";
-    };
+const TOTAL = 10, TIME = 10;
+let songs = [], qs = [], idx = 0, score = 0, correctN = 0;
+let combo = 0, maxCombo = 0, timer = null, left = TIME, locked = false;
+const $ = id => document.getElementById(id);
+const shuffle = a => [...a].sort(() => Math.random() - 0.5);
+const pick = (a, n) => shuffle(a).slice(0, n);
+
+fetch("data/ranking.json").then(r => r.json()).then(d => {
+  songs = d;
+  $("loading").style.display = "none";
+  $("start").style.display = "block";
+});
+
+// ---------- 問題のつくり方 ----------
+function qArtist() {
+  const s = pick(songs, 1)[0];
+  const others = [...new Set(songs.map(x => x.artist))].filter(a => a !== s.artist);
+  return { label: "この曲を歌ってるのは？", title: s.title, img: s.img,
+           correct: s.artist, options: shuffle([s.artist, ...pick(others, 3)]) };
+}
+function qTitle() {
+  const s = pick(songs, 1)[0];
+  const others = songs.filter(x => x.title !== s.title).map(x => x.title);
+  return { label: "このジャケットの曲名は？", img: s.img,
+           correct: s.title, options: shuffle([s.title, ...pick(others, 3)]) };
+}
+function qSong() {
+  const s = pick(songs, 1)[0];
+  const others = songs.filter(x => x.artist !== s.artist).map(x => x.title);
+  return { label: s.artist + " の曲はどれ？",
+           correct: s.title, options: shuffle([s.title, ...pick(others, 3)]) };
+}
+function qRank() {
+  const s = pick(songs, 1)[0];
+  const groups = [];
+  for (let i = 1; i <= songs.length; i += 10) groups.push([i, Math.min(i + 9, songs.length)]);
+  const g = groups.find(x => s.rank >= x[0] && s.rank <= x[1]);
+  const name = x => x[0] + "〜" + x[1] + "位";
+  const others = groups.filter(x => x !== g);
+  const opts = [g, ...pick(others, 3)].sort((a, b) => a[0] - b[0]).map(name);
+  return { label: "今のランキング、この曲は何位くらい？", title: s.title, img: s.img,
+           correct: name(g), options: opts };
+}
+function qHigher() {
+  const [a, b] = pick(songs, 2);
+  const win = a.rank < b.rank ? a : b;
+  return { label: "ランキングで上なのはどっち？",
+           correct: win.title, options: shuffle([a.title, b.title]) };
+}
+const types = [qArtist, qTitle, qSong, qRank, qHigher];
+
+// ---------- ゲームの流れ ----------
+function startGame() {
+  qs = Array.from({ length: TOTAL }, () => types[Math.floor(Math.random() * types.length)]());
+  idx = 0; score = 0; correctN = 0; combo = 0; maxCombo = 0;
+  $("start").style.display = "none";
+  $("result").style.display = "none";
+  $("quiz").style.display = "block";
+  show();
+}
+
+function show() {
+  const q = qs[idx];
+  locked = false; left = TIME;
+  $("qno").textContent = "第" + (idx + 1) + "問 / " + TOTAL;
+  $("score").textContent = score + "点";
+  $("combo").textContent = combo >= 2 ? "🔥 " + combo + "連続正解！" : "";
+  $("label").textContent = q.label;
+  $("title").textContent = q.title || "";
+  $("art").style.display = q.img ? "inline-block" : "none";
+  if (q.img) $("art").src = q.img;
+  $("choices").innerHTML = "";
+  q.options.forEach(o => {
+    const b = document.createElement("button");
+    b.textContent = o;
+    b.onclick = () => answer(o, b);
     $("choices").appendChild(b);
   });
+  clearInterval(timer);
+  timer = setInterval(() => {
+    left -= 0.1;
+    $("bar").style.width = Math.max(0, left / TIME * 100) + "%";
+    if (left <= 0) answer(null, null);
+  }, 100);
 }
-$("next").onclick=ask;
+
+function answer(o, btn) {
+  if (locked) return;
+  locked = true;
+  clearInterval(timer);
+  const q = qs[idx];
+  if (o === q.correct) {
+    correctN++; combo++; maxCombo = Math.max(maxCombo, combo);
+    score += 100 + Math.ceil(left) * 10 + (combo - 1) * 20;
+  } else {
+    combo = 0;
+    if (btn) btn.classList.add("ng");
+  }
+  [...$("choices").children].forEach(c => {
+    c.disabled = true;
+    if (c.textContent === q.correct) c.classList.add("ok");
+  });
+  $("score").textContent = score + "点";
+  setTimeout(() => {
+    idx++;
+    if (idx < TOTAL) show(); else finish();
+  }, 1200);
+}
+
+function rankName() {
+  if (score >= 2500) return "👑 ランキング博士";
+  if (score >= 1500) return "🎧 音楽通";
+  if (score >= 800) return "🙂 ふつうのリスナー";
+  return "🌱 修行中";
+}
+
+function finish() {
+  $("quiz").style.display = "none";
+  $("result").style.display = "block";
+  $("rtitle").textContent = rankName();
+  $("rscore").textContent = score + "点";
+  $("rdetail").textContent = TOTAL + "問中" + correctN + "問正解 / 最大" + maxCombo + "連続";
+}
+
+function shareX() {
+  const text = "ランキングクイズで " + score + "点（" + TOTAL + "問中" + correctN + "問正解）！ " + rankName();
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
+              "&url=" + encodeURIComponent(location.href));
+}
 </script>
 </body>
 </html>
