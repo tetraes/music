@@ -1,199 +1,174 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ランキングクイズ</title>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>チャートクイズ</title>
 <style>
-body{font-family:sans-serif;max-width:480px;margin:0 auto;padding:16px;text-align:center;background:#fafafa}
-img{width:140px;height:140px;border-radius:12px;object-fit:cover}
-button{display:block;width:100%;margin:8px 0;padding:14px;font-size:16px;border-radius:10px;border:1px solid #ccc;background:#fff}
-.ok{background:#c8f0c8}.ng{background:#f5c6c6}
-.top{display:flex;justify-content:space-between;font-size:14px;color:#555;margin-bottom:6px}
-.barwrap{background:#ddd;border-radius:4px;height:8px;margin-bottom:12px}
-#bar{height:8px;background:#4a90e2;border-radius:4px;width:100%}
-.big{font-size:44px;margin:12px 0}
-.combo{color:#e67e22;font-weight:bold;height:20px}
-</style>
-</head>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#fff;background:#12061f;overflow-x:hidden}
+#bg{position:fixed;inset:-40px;background:#2a0f4a center/cover;filter:blur(40px) brightness(.45) saturate(1.6);transition:background-image .5s;z-index:-1}
+.wrap{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 14px;text-align:center;letter-spacing:1px}
+.card{background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:20px;padding:18px;text-align:center}
+.top{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-bottom:8px}
+.barwrap{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;margin-bottom:14px}
+#bar{height:100%;width:100%;background:#3ddc97;border-radius:6px}
+#label{font-size:14px;opacity:.8;margin:6px 0}
+#art{width:150px;height:150px;border-radius:16px;object-fit:cover;box-shadow:0 8px 30px rgba(0,0,0,.5);margin:6px 0}
+#title{font-size:19px;line-height:1.4;margin:8px 0 14px}
+.opt{display:block;width:100%;margin:9px 0;padding:15px;font-size:16px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px}
+.opt:active{transform:scale(.98)}
+.opt.ok{background:#1fbf75;border-color:#1fbf75}
+.opt.ng{background:#e5484d;border-color:#e5484d}
+.main{display:block;width:100%;padding:16px;margin-top:12px;font-size:18px;font-weight:bold;color:#fff;background:linear-gradient(90deg,#ff3d81,#8a4dff);border:0;border-radius:30px}
+.sub{background:rgba(255,255,255,.15)}
+#combo{height:26px;font-weight:bold;color:#ffb020;font-size:17px}
+#pop{position:fixed;left:50%;top:38%;font-size:64px;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#pop.show{animation:pop .7s ease-out}
+@keyframes pop{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}60%{opacity:1;transform:translate(-50%,-70%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#explain{text-align:left;font-size:14px;line-height:1.6;background:rgba(255,255,255,.1);border-radius:12px;padding:12px;margin-top:10px}
+.big{font-size:56px}
+</style></head>
 <body>
-<h2>🎵 ランキングクイズ</h2>
+<div id="bg"></div><div id="pop"></div>
+<div class="wrap">
+<h1>🎵 チャートクイズ</h1>
 
-<div id="loading">読み込み中...</div>
+<div id="loading" class="card">読み込み中...</div>
 
-<div id="start" style="display:none">
-  <p>今のApple Music日本ランキングから<br>10問出るで！</p>
-  <button onclick="startGame()">スタート</button>
+<div id="start" class="card" style="display:none">
+  <div class="big">🎧</div>
+  <p>今のApple Music日本ランキングから<br>10問勝負！<br>速く答えるほど高得点、連続正解で🔥ボーナス</p>
+  <p id="best"></p>
+  <button class="main" onclick="startGame()">スタート</button>
 </div>
 
 <div id="quiz" style="display:none">
   <div class="top"><span id="qno"></span><span id="score"></span></div>
   <div class="barwrap"><div id="bar"></div></div>
-  <div class="combo" id="combo"></div>
-  <h3 id="label"></h3>
-  <img id="art">
-  <h3 id="title"></h3>
-  <div id="choices"></div>
+  <div class="card">
+    <div id="combo"></div>
+    <div id="label"></div>
+    <img id="art">
+    <div id="title"></div>
+    <div id="choices"></div>
+    <div id="explain" style="display:none"></div>
+    <button class="main" id="next" style="display:none" onclick="goNext()">次へ</button>
+  </div>
 </div>
 
-<div id="result" style="display:none">
-  <div class="big" id="rtitle"></div>
-  <h2 id="rscore"></h2>
+<div id="result" class="card" style="display:none">
+  <div class="big" id="ricon"></div>
+  <h2 id="rtitle"></h2>
+  <h1 id="rscore"></h1>
   <p id="rdetail"></p>
-  <button onclick="shareX()">Xでシェア</button>
-  <button onclick="startGame()">もう一回</button>
+  <p id="rbest"></p>
+  <button class="main" onclick="shareX()">Xでシェア</button>
+  <button class="main sub" onclick="startGame()">もう一回</button>
+</div>
 </div>
 
 <script>
-const TOTAL = 10, TIME = 10;
-let songs = [], qs = [], idx = 0, score = 0, correctN = 0;
-let combo = 0, maxCombo = 0, timer = null, left = TIME, locked = false;
-const $ = id => document.getElementById(id);
-const shuffle = a => [...a].sort(() => Math.random() - 0.5);
-const pick = (a, n) => shuffle(a).slice(0, n);
+const TOTAL=10,TIME=10;
+let songs=[],trivia=[],qs=[],tq=[],idx=0,score=0,correctN=0,combo=0,maxCombo=0,timer=null,left=TIME,locked=false;
+const $=id=>document.getElementById(id);
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const big=u=>u.replace(/\d+x\d+bb/,"600x600bb");
 
-fetch("data/ranking.json").then(r => r.json()).then(d => {
-  songs = d;
-  $("loading").style.display = "none";
-  $("start").style.display = "block";
-});
+// ---- 効果音・演出 ----
+let actx;
+function beep(f,d,t){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type=t||"sine";g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+const sOK=()=>{beep(660,.12);setTimeout(()=>beep(880,.18),110)};
+const sNG=()=>beep(160,.35,"sawtooth");
+function pop(t){const p=$("pop");p.textContent=t;p.className="";void p.offsetWidth;p.className="show"}
+function getBest(){try{return +localStorage.getItem("best")||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem("best",v)}catch(e){}}
+function showBest(){$("best").textContent=getBest()?"🏆 ベスト："+getBest()+"点":""}
 
-// ---------- 問題のつくり方 ----------
-function qArtist() {
-  const s = pick(songs, 1)[0];
-  const others = [...new Set(songs.map(x => x.artist))].filter(a => a !== s.artist);
-  return { label: "この曲を歌ってるのは？", title: s.title, img: s.img,
-           correct: s.artist, options: shuffle([s.artist, ...pick(others, 3)]) };
-}
-function qTitle() {
-  const s = pick(songs, 1)[0];
-  const others = songs.filter(x => x.title !== s.title).map(x => x.title);
-  return { label: "このジャケットの曲名は？", img: s.img,
-           correct: s.title, options: shuffle([s.title, ...pick(others, 3)]) };
-}
-function qSong() {
-  const s = pick(songs, 1)[0];
-  const others = songs.filter(x => x.artist !== s.artist).map(x => x.title);
-  return { label: s.artist + " の曲はどれ？",
-           correct: s.title, options: shuffle([s.title, ...pick(others, 3)]) };
-}
-function qRank() {
-  const s = pick(songs, 1)[0];
-  const groups = [];
-  for (let i = 1; i <= songs.length; i += 10) groups.push([i, Math.min(i + 9, songs.length)]);
-  const g = groups.find(x => s.rank >= x[0] && s.rank <= x[1]);
-  const name = x => x[0] + "〜" + x[1] + "位";
-  const others = groups.filter(x => x !== g);
-  const opts = [g, ...pick(others, 3)].sort((a, b) => a[0] - b[0]).map(name);
-  return { label: "今のランキング、この曲は何位くらい？", title: s.title, img: s.img,
-           correct: name(g), options: opts };
-}
-function qHigher() {
-  const [a, b] = pick(songs, 2);
-  const win = a.rank < b.rank ? a : b;
-  return { label: "ランキングで上なのはどっち？",
-           correct: win.title, options: shuffle([a.title, b.title]) };
-}
-const types = [qArtist, qTitle, qSong, qRank, qHigher];
+Promise.all([
+  fetch("data/ranking.json").then(r=>r.json()),
+  fetch("data/trivia.json").then(r=>r.json()).catch(()=>[])
+]).then(([s,t])=>{songs=s;trivia=t;$("loading").style.display="none";$("start").style.display="block";showBest()});
 
-// ---------- ゲームの流れ ----------
-function startGame() {
-  qs = Array.from({ length: TOTAL }, () => types[Math.floor(Math.random() * types.length)]());
-  idx = 0; score = 0; correctN = 0; combo = 0; maxCombo = 0;
-  $("start").style.display = "none";
-  $("result").style.display = "none";
-  $("quiz").style.display = "block";
+// ---- 問題 ----
+function qArtist(){const s=pick(songs,1)[0];const o=[...new Set(songs.map(x=>x.artist))].filter(a=>a!==s.artist);
+  return{label:"この曲を歌ってるのは？",title:s.title,img:s.img,correct:s.artist,options:shuffle([s.artist,...pick(o,3)])}}
+function qTitle(){const s=pick(songs,1)[0];const o=songs.filter(x=>x.title!==s.title).map(x=>x.title);
+  return{label:"このジャケットの曲名は？",img:s.img,correct:s.title,options:shuffle([s.title,...pick(o,3)])}}
+function qSong(){const s=pick(songs,1)[0];const o=songs.filter(x=>x.artist!==s.artist).map(x=>x.title);
+  return{label:s.artist+" の曲はどれ？",correct:s.title,options:shuffle([s.title,...pick(o,3)])}}
+function qRank(){const s=pick(songs,1)[0];const gs=[];for(let i=1;i<=songs.length;i+=10)gs.push([i,Math.min(i+9,songs.length)]);
+  const g=gs.find(x=>s.rank>=x[0]&&s.rank<=x[1]);const nm=x=>x[0]+"〜"+x[1]+"位";
+  const opts=[g,...pick(gs.filter(x=>x!==g),3)].sort((a,b)=>a[0]-b[0]).map(nm);
+  return{label:"今のランキング、この曲は何位くらい？",title:s.title,img:s.img,correct:nm(g),options:opts}}
+function qHigher(){const[a,b]=pick(songs,2);const w=a.rank<b.rank?a:b;
+  return{label:"ランキングで上なのはどっち？",correct:w.title,options:shuffle([a.title,b.title])}}
+function qTrivia(){const t=tq.pop();
+  return{label:"🎤 裏話クイズ",title:t.q,correct:t.answer,options:shuffle(t.options),explain:t.explain+"（出典: "+t.source+"）"}}
+const types=[qArtist,qTitle,qSong,qRank,qHigher];
+const makeQ=()=>tq.length&&Math.random()<.5?qTrivia():types[Math.floor(Math.random()*types.length)]();
+
+// ---- ゲームの流れ ----
+function startGame(){
+  tq=shuffle(trivia);
+  qs=Array.from({length:TOTAL},makeQ);
+  idx=0;score=0;correctN=0;combo=0;maxCombo=0;
+  $("start").style.display="none";$("result").style.display="none";$("quiz").style.display="block";
   show();
 }
-
-function show() {
-  const q = qs[idx];
-  locked = false; left = TIME;
-  $("qno").textContent = "第" + (idx + 1) + "問 / " + TOTAL;
-  $("score").textContent = score + "点";
-  $("combo").textContent = combo >= 2 ? "🔥 " + combo + "連続正解！" : "";
-  $("label").textContent = q.label;
-  $("title").textContent = q.title || "";
-  $("art").style.display = q.img ? "inline-block" : "none";
-  if (q.img) $("art").src = q.img;
-  $("choices").innerHTML = "";
-  q.options.forEach(o => {
-    const b = document.createElement("button");
-    b.textContent = o;
-    b.onclick = () => answer(o, b);
-    $("choices").appendChild(b);
-  });
+function show(){
+  const q=qs[idx];locked=false;left=TIME;
+  $("qno").textContent="第"+(idx+1)+"問 / "+TOTAL;
+  $("score").textContent=score+"点";
+  $("combo").textContent=combo>=2?"🔥 "+combo+"連続正解！":"";
+  $("label").textContent=q.label;
+  $("title").textContent=q.title||"";
+  $("art").style.display=q.img?"inline-block":"none";
+  if(q.img){$("art").src=big(q.img);$("bg").style.backgroundImage="url("+big(q.img)+")"}
+  $("explain").style.display="none";$("next").style.display="none";
+  $("choices").classList.remove("shake");$("choices").innerHTML="";
+  q.options.forEach(o=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>answer(o,b);$("choices").appendChild(b)});
   clearInterval(timer);
-  timer = setInterval(() => {
-    left -= 0.1;
-    $("bar").style.width = Math.max(0, left / TIME * 100) + "%";
-    if (left <= 0) answer(null, null);
-  }, 100);
+  timer=setInterval(()=>{left-=.1;const p=Math.max(0,left/TIME*100);
+    $("bar").style.width=p+"%";$("bar").style.background=p>50?"#3ddc97":p>25?"#ffb020":"#e5484d";
+    if(left<=0)answer(null,null)},100);
 }
-
-function answer(o, btn) {
-  if (locked) return;
-  locked = true;
-  clearInterval(timer);
-  const q = qs[idx];
-  if (o === q.correct) {
-    correctN++; combo++; maxCombo = Math.max(maxCombo, combo);
-    score += 100 + Math.ceil(left) * 10 + (combo - 1) * 20;
-  } else {
-    combo = 0;
-    if (btn) btn.classList.add("ng");
-  }
-  [...$("choices").children].forEach(c => {
-    c.disabled = true;
-    if (c.textContent === q.correct) c.classList.add("ok");
-  });
-  $("score").textContent = score + "点";
-  setTimeout(() => {
-    idx++;
-    if (idx < TOTAL) show(); else finish();
-  }, qs[idx].explain ? 4500 : 1200);
-}
-
-function rankName() {
-  if (score >= 2500) return "👑 ランキング博士";
-  if (score >= 1500) return "🎧 音楽通";
-  if (score >= 800) return "🙂 ふつうのリスナー";
-  return "🌱 修行中";
-}
-
-function finish() {
-  $("quiz").style.display = "none";
-  $("result").style.display = "block";
-  $("rtitle").textContent = rankName();
-  $("rscore").textContent = score + "点";
-  $("rdetail").textContent = TOTAL + "問中" + correctN + "問正解 / 最大" + maxCombo + "連続";
-}
-
-function shareX() {
-  const text = "ランキングクイズで " + score + "点（" + TOTAL + "問中" + correctN + "問正解）！ " + rankName();
-  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) +
-              "&url=" + encodeURIComponent(location.href));
-}
-  let trivia=[];
-fetch("data/trivia.json").then(r=>r.json()).then(d=>trivia=d);
-function qTrivia(){
-  const t=pick(trivia,1)[0];
-  return {label:"🎤 裏話クイズ",title:t.q,correct:t.answer,
-    options:shuffle(t.options),explain:t.explain+"（出典: "+t.source+"）"};
-}
-for(let i=0;i<5;i++) types.push(()=>trivia.length?qTrivia():qArtist());
-const ex=document.createElement("p");
-ex.style.cssText="font-size:14px;color:#333;text-align:left;white-space:pre-wrap";
-$("quiz").appendChild(ex);
-const _show=show;
-show=function(){_show();ex.textContent="";};
-const _answer=answer;
-answer=function(o,b){
-  if(locked)return;
-  _answer(o,b);
+function answer(o,btn){
+  if(locked)return;locked=true;clearInterval(timer);
   const q=qs[idx];
-  if(q.explain) ex.textContent="💡 "+q.explain;
-};
+  if(o===q.correct){correctN++;combo++;maxCombo=Math.max(maxCombo,combo);
+    score+=100+Math.ceil(left)*10+(combo-1)*20;sOK();pop(combo>=2?"🔥×"+combo:"⭕")}
+  else{combo=0;sNG();pop(o===null?"⏰":"❌");if(navigator.vibrate)navigator.vibrate(200);
+    if(btn)btn.classList.add("ng");
+    $("choices").classList.remove("shake");void $("choices").offsetWidth;$("choices").classList.add("shake")}
+  [...$("choices").children].forEach(c=>{c.disabled=true;if(c.textContent===q.correct)c.classList.add("ok")});
+  $("score").textContent=score+"点";
+  if(q.explain){$("explain").textContent="💡 "+q.explain;$("explain").style.display="block";$("next").style.display="block"}
+  else setTimeout(goNext,1100);
+}
+function goNext(){idx++;idx<TOTAL?show():finish()}
+
+function rank(){
+  if(score>=2500)return["👑","ランキング博士"];
+  if(score>=1500)return["🎧","音楽通"];
+  if(score>=800)return["🙂","ふつうのリスナー"];
+  return["🌱","修行中"];
+}
+function finish(){
+  $("quiz").style.display="none";$("result").style.display="block";
+  const r=rank(),prev=getBest();
+  $("rbest").textContent=score>prev?"🎉 ベスト更新！":"ベスト："+prev+"点";
+  if(score>prev)setBest(score);
+  $("ricon").textContent=r[0];$("rtitle").textContent=r[1];
+  $("rscore").textContent=score+"点";
+  $("rdetail").textContent=TOTAL+"問中"+correctN+"問正解 / 最大"+maxCombo+"連続";
+}
+function shareX(){
+  const r=rank();
+  const t="チャートクイズで "+score+"点（"+TOTAL+"問中"+correctN+"問正解）！ "+r[0]+r[1];
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(t)+"&url="+encodeURIComponent(location.href));
+}
 </script>
-</body>
-</html>
+</body></html>
