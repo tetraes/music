@@ -9,7 +9,7 @@ MAX_LINES = 800
 PER_DAY = 4  # 1日に調べる曲の数（ランキングを順番に回る）
 WIKI = "https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&titles="
 WIKI_SEARCH = "https://ja.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=1&prop=extracts&explaintext=1&format=json&gsrsearch="
-NEWS = [("ナタリー 音楽ニュース", "https://natalie.mu/music/feed/news")]
+NEWS = []  # ナタリーはアクセスを断られたので使わない
 
 
 def get(url):
